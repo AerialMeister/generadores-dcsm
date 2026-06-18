@@ -39,6 +39,7 @@
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;transition:.15s;position:relative}
   .card:hover{border-color:var(--accent);transform:translateY(-2px)}
   .card.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
   .card .name{font-size:20px;font-weight:700}
   .card .model{font-size:13px;color:var(--accent);margin-bottom:10px}
   .card .row{display:flex;justify-content:space-between;font-size:13px;padding:2px 0;color:var(--muted)}
@@ -47,7 +48,15 @@
   .chip{flex:1;background:var(--panel2);border-radius:8px;padding:6px 4px;text-align:center}
   .chip span{display:block;font-size:11px;color:var(--muted)}
   .chip b{font-size:14px}
-  .est-tag{position:absolute;top:10px;right:10px;background:var(--warn);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px}
+  /* mini indicador de carga actual */
+  .load-badge{flex:0 0 auto;text-align:right;min-width:82px}
+  .lb-pct{font-size:13px;font-weight:700;color:var(--txt);line-height:1}
+  .lb-bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin:3px 0 2px}
+  .lb-bar span{display:block;height:100%;border-radius:3px}
+  .lvl-ok{background:var(--ok)} .lvl-warn{background:#f59e0b} .lvl-crit{background:#ef4444}
+  .lb-sub{font-size:10.5px;color:var(--muted);line-height:1.2;white-space:nowrap}
+  .load-badge .bk{font-size:11px;font-weight:700;color:var(--accent);background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:2px 9px;display:inline-block}
+  .est-inline{font-size:10px;font-weight:700;color:var(--warn);border:1px solid var(--warn);border-radius:10px;padding:1px 6px;margin-left:4px;white-space:nowrap}
   #detail{margin-top:30px;display:none}
   #detail.show{display:block}
   .detail-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;margin-bottom:4px}
@@ -58,8 +67,8 @@
   .cols{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
   @media(max-width:820px){.cols{grid-template-columns:1fr}}
   canvas{width:100%;height:auto;border-radius:8px}
-  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
-  .seg button{background:var(--panel2);color:var(--muted);border:none;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px;flex-wrap:wrap}
+  .seg button{background:var(--panel2);color:var(--muted);border:none;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
   .seg button.on{background:var(--accent);color:var(--btn-txt)}
   .calc label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
   .calc-input{display:flex;gap:8px}
@@ -72,6 +81,12 @@
   .result .box span{display:block;font-size:12px;color:var(--muted)}
   .result .box b{font-size:22px;color:var(--ok)}
   .result .box small{font-size:12px;color:var(--muted)}
+  .multi-cap{font-size:12px;color:var(--muted);margin:14px 0 6px}
+  table.multi{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.multi th,table.multi td{border:1px solid var(--line);padding:5px 7px;text-align:center}
+  table.multi th{background:var(--panel2);color:var(--muted);font-weight:600}
+  table.multi td:first-child,table.multi th:first-child{text-align:left;font-weight:700}
+  table.multi td:nth-child(4){font-weight:700;color:var(--ok)}
   .hint{font-size:12px;color:var(--muted);margin-top:10px}
   .warn-txt{color:var(--warn)}
   .legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
@@ -133,12 +148,15 @@
         <h2>Calculadora</h2>
         <div class="seg" id="modeSeg">
           <button data-mode="pct" class="on">% de carga</button>
-          <button data-mode="kva">kVA</button>
+          <button data-mode="kw">kW</button>
+          <button data-mode="actual">Carga actual</button>
         </div>
-        <label for="loadInput" id="inpLabel">Ingresa la carga a simular (%)</label>
-        <div class="calc-input">
-          <input type="number" id="loadInput" min="0" step="1" placeholder="Ej: 63">
-          <button id="calcBtn">Ingresar</button>
+        <div id="inputRow">
+          <label for="loadInput" id="inpLabel">Ingresa la carga a simular (%)</label>
+          <div class="calc-input">
+            <input type="number" id="loadInput" min="0" step="1" placeholder="Ej: 63">
+            <button id="calcBtn">Ingresar</button>
+          </div>
         </div>
         <div class="result" id="result" style="display:none">
           <div class="box"><span>Consumo</span><b id="r-lh">—</b><small>L/h</small></div>
@@ -147,6 +165,7 @@
           <div class="box"><span>Potencia activa</span><b id="r-kw">—</b><small>kW</small></div>
           <div class="box"><span>Consumo específico</span><b id="r-esp">—</b><small>L/kWh</small></div>
         </div>
+        <div id="resultMulti" style="display:none"></div>
         <p class="hint" id="calcHint">El resultado se marca en el gráfico. La interpolación es fiable entre 50% y 100%; fuera de ese rango es una extrapolación.</p>
       </div>
     </div>
@@ -154,15 +173,15 @@
 </div>
 
 <script>
-/* ============ DATOS (extraídos del PDF; columna "DIPERK" = NOMBRE) ============ */
+/* ============ DATOS (extraídos del PDF; columna "DIPERK" = NOMBRE; actualKW = carga actual aprox.) ============ */
 const GENS = [
-  {nombre:"DP1",  modelo:"FG Wilson P 1000 P1", anio:"2006", serie:"FGWPSTO1KP0A01278", kva:1000, kw:800, c50:109,   c75:157,   c100:215, est:false},
-  {nombre:"DP2",  modelo:"FG Wilson P 1100 E1", anio:"2008", serie:"FGWPSTO1KP0A01795", kva:1100, kw:880, c50:108.9, c75:156.5, c100:214, est:false},
-  {nombre:"PAL1", modelo:"Palmero PP-1000",     anio:"2007", serie:"23696-1",           kva:1000, kw:800, c50:109,   c75:157,   c100:215, est:false},
-  {nombre:"PAL2", modelo:"Palmero PP-1000",     anio:"2007", serie:"24394-1",           kva:1000, kw:800, c50:109,   c75:157,   c100:215, est:false},
-  {nombre:"PAL3", modelo:"Palmero PP-1000",     anio:"2008", serie:"24216",             kva:1000, kw:800, c50:109,   c75:157,   c100:215, est:false},
-  {nombre:"QAC",  modelo:"Atlas Copco QAC 1250",anio:"2012", serie:"APP235185",         kva:1250, kw:1000,c50:128,   c75:184,   c100:241, est:true},
-  {nombre:"C32",  modelo:"Caterpillar C32",     anio:"2012", serie:"PHK02496",          kva:1000, kw:800, c50:108.6, c75:155.6, c100:206, est:false}
+  {nombre:"DP1",  modelo:"FG Wilson P 1000 P1", anio:"2006", serie:"FGWPSTO1KP0A01278", kva:1000, kw:800, c50:109,   c75:157,   c100:215, est:false, actualKW:267},
+  {nombre:"DP2",  modelo:"FG Wilson P 1100 E1", anio:"2008", serie:"FGWPSTO1KP0A01795", kva:1100, kw:880, c50:108.9, c75:156.5, c100:214, est:false, actualKW:393},
+  {nombre:"PAL1", modelo:"Palmero PP-1000",     anio:"2007", serie:"23696-1",           kva:1000, kw:800, c50:109,   c75:157,   c100:215, est:false, actualKW:201},
+  {nombre:"PAL2", modelo:"Palmero PP-1000",     anio:"2007", serie:"24394-1",           kva:1000, kw:800, c50:109,   c75:157,   c100:215, est:false, actualKW:375},
+  {nombre:"PAL3", modelo:"Palmero PP-1000",     anio:"2008", serie:"24216",             kva:1000, kw:800, c50:109,   c75:157,   c100:215, est:false, actualKW:375},
+  {nombre:"QAC",  modelo:"Atlas Copco QAC 1250",anio:"2012", serie:"APP235185",         kva:1250, kw:1000,c50:128,   c75:184,   c100:241, est:true,  actualKW:305},
+  {nombre:"C32",  modelo:"Caterpillar C32",     anio:"2012", serie:"PHK02496",          kva:1000, kw:800, c50:108.6, c75:155.6, c100:206, est:false, actualKW:null, backup:true}
 ];
 
 /* ============ AJUSTE CUADRÁTICO por 3 puntos (50,75,100) ============ */
@@ -182,12 +201,25 @@ const round=(v,d)=>{const f=Math.pow(10,d);return Math.round(v*f)/f;};
 const grid=document.getElementById('grid');
 GENS.forEach((g,i)=>{
   g.coef=quadFit(g);
+  let loadBadge;
+  if(g.backup){
+    loadBadge='<div class="load-badge"><div class="bk">Respaldo</div><div class="lb-sub">sin carga fija</div></div>';
+  }else{
+    const pct=g.actualKW/g.kw*100;
+    const lvl=pct<70?'ok':(pct<90?'warn':'crit');
+    loadBadge='<div class="load-badge" title="Carga actual aproximada">'+
+      '<div class="lb-pct">'+pct.toFixed(0)+'%</div>'+
+      '<div class="lb-bar"><span class="lvl-'+lvl+'" style="width:'+Math.min(pct,100).toFixed(0)+'%"></span></div>'+
+      '<div class="lb-sub">'+g.actualKW+' / '+g.kw+' kW</div></div>';
+  }
   const card=document.createElement('div');
   card.className='card'; card.dataset.i=i;
   card.innerHTML=`
-    ${g.est?'<span class="est-tag">50% / 75% estimados</span>':''}
-    <div class="name">${g.nombre}</div>
-    <div class="model">${g.modelo}</div>
+    <div class="card-head">
+      <div class="name">${g.nombre}</div>
+      ${loadBadge}
+    </div>
+    <div class="model">${g.modelo}${g.est?' <span class="est-inline">50%/75% est.</span>':''}</div>
     <div class="row"><span>Año / Serie</span><b>${g.anio} · ${g.serie}</b></div>
     <div class="row"><span>Potencia (kVA / kW)</span><b>${g.kva.toLocaleString('es')} / ${g.kw.toLocaleString('es')}</b></div>
     <div class="consumos">
@@ -200,9 +232,9 @@ GENS.forEach((g,i)=>{
 });
 
 /* ============ SELECCIÓN ============ */
-let current=null, calcPoint=null, mode='pct';
+let current=null, calcPoints=[], mode='pct';
 function selectGen(i){
-  current=i; calcPoint=null;
+  current=i; calcPoints=[];
   document.querySelectorAll('.card').forEach(c=>c.classList.toggle('active', +c.dataset.i===i));
   const g=GENS[i], c=g.coef;
   document.getElementById('detail').classList.add('show');
@@ -211,10 +243,8 @@ function selectGen(i){
   const sign=(v)=> (v>=0?'+ ':'- ')+Math.abs(v);
   document.getElementById('d-eq').innerHTML=
     `Consumo (L/h) = ${c.a.toFixed(5)}·x²  ${sign(round(c.b,4))}·x  ${sign(round(c.c,2))}　　<span style="color:var(--muted)">(x = carga en %)</span>`;
-  document.getElementById('result').style.display='none';
-  document.getElementById('loadInput').value='';
-  document.getElementById('calcHint').textContent='El resultado se marca en el gráfico. La interpolación es fiable entre 50% y 100%; fuera de ese rango es una extrapolación.';
   drawChart();
+  applyMode();
   document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
@@ -227,7 +257,7 @@ function drawChart(){
   const W=cv.width, H=cv.height;
   const m={l:58,r:18,t:18,b:42};
   const x0=m.l, x1=W-m.r, y0=H-m.b, y1=m.t;
-  const xMin=30, xMax=110;
+  const xMin=20, xMax=110;
   const yMax=Math.ceil(consumo(coef,xMax)/20)*20 + 20;
   const px=x=> x0 + (x-xMin)/(xMax-xMin)*(x1-x0);
   const py=y=> y0 - (y-0)/(yMax-0)*(y0-y1);
@@ -238,7 +268,7 @@ function drawChart(){
 
   ctx.strokeStyle=cGrid; ctx.fillStyle=cTxt; ctx.lineWidth=1;
   ctx.font='12px Segoe UI'; ctx.textAlign='center';
-  for(let x=40;x<=110;x+=10){
+  for(let x=20;x<=110;x+=10){
     ctx.beginPath();ctx.moveTo(px(x),y0);ctx.lineTo(px(x),y1);ctx.stroke();
     ctx.fillText(x+'%',px(x),y0+18);
   }
@@ -267,64 +297,117 @@ function drawChart(){
     ctx.fillText(p[1]+' L/h',px(p[0]),py(p[1])-10);
   });
 
-  if(calcPoint){
-    const X=px(calcPoint.x),Y=py(calcPoint.y);
-    ctx.strokeStyle='#34d399';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(X,y0);ctx.lineTo(X,Y);ctx.lineTo(x0,Y);ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle='#34d399';ctx.beginPath();ctx.arc(X,Y,6,0,7);ctx.fill();
-    ctx.fillStyle=cAxis;ctx.font='bold 12px Segoe UI';ctx.textAlign='center';
-    ctx.fillText(calcPoint.y.toFixed(1)+' L/h @ '+calcPoint.x.toFixed(0)+'%',X,Y-12);
+  if(calcPoints.length){
+    const single = calcPoints.length===1;
+    calcPoints.forEach(p=>{
+      const X=px(p.x),Y=py(p.y);
+      if(single){
+        ctx.strokeStyle='#34d399';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.moveTo(X,y0);ctx.lineTo(X,Y);ctx.lineTo(x0,Y);ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle='#34d399';ctx.beginPath();ctx.arc(X,Y,5,0,7);ctx.fill();
+      ctx.fillStyle=cAxis;ctx.font='bold 11px Segoe UI';ctx.textAlign='center';
+      const lbl = p.label ? p.label : (p.y.toFixed(1)+' L/h @ '+p.x.toFixed(0)+'%');
+      ctx.fillText(lbl,X,Y-10);
+    });
   }
 }
 
-/* ============ MODO DE ENTRADA (% o kVA) ============ */
-document.getElementById('modeSeg').addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b) return;
-  mode=b.dataset.mode;
-  document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x===b));
-  const g=current!==null?GENS[current]:null;
-  if(mode==='pct'){
-    document.getElementById('inpLabel').textContent='Ingresa la carga a simular (%)';
-    document.getElementById('loadInput').placeholder='Ej: 63';
+/* ============ CÁLCULOS ============ */
+function computeAt(g,cargaPct){
+  const lh=consumo(g.coef,cargaPct);
+  const kw=g.kw*cargaPct/100;
+  return {cargaPct, lh, kva:g.kva*cargaPct/100, kw, esp:kw>0?lh/kw:0};
+}
+function showSingle(r){
+  document.getElementById('resultMulti').style.display='none';
+  document.getElementById('result').style.display='grid';
+  document.getElementById('r-lh').textContent=r.lh.toFixed(1);
+  document.getElementById('r-load').textContent=r.cargaPct.toFixed(1);
+  document.getElementById('r-kva').textContent=r.kva.toFixed(0);
+  document.getElementById('r-kw').textContent=r.kw.toFixed(0);
+  document.getElementById('r-esp').textContent=r.esp.toFixed(3);
+  calcPoints=[{x:r.cargaPct,y:r.lh}];
+  drawChart();
+}
+function hintRange(cargaPct){
+  const hint=document.getElementById('calcHint');
+  if(cargaPct<50||cargaPct>100){
+    hint.innerHTML='<span class="warn-txt">Atención: '+cargaPct.toFixed(1)+'% está fuera del rango de prueba (50–100%). El valor es una extrapolación.</span>';
   }else{
-    document.getElementById('inpLabel').textContent='Ingresa la potencia a simular (kVA)'+(g?' — nominal: '+g.kva+' kVA':'');
-    document.getElementById('loadInput').placeholder=g?('Ej: '+Math.round(g.kva*0.63)):'Ej: 630';
+    hint.innerHTML='Resultado marcado en el gráfico. Valor interpolado dentro del rango de prueba.';
   }
-});
+}
 
-/* ============ CALCULADORA ============ */
+/* modo manual (% o kW) */
 function calcular(){
   if(current===null) return;
   const g=GENS[current];
   const val=parseFloat(document.getElementById('loadInput').value);
   const hint=document.getElementById('calcHint');
   if(isNaN(val)||val<0){ hint.innerHTML='<span class="warn-txt">Ingresa un valor válido.</span>'; return; }
+  const cargaPct = (mode==='kw') ? (val/g.kw*100) : val;
+  showSingle(computeAt(g,cargaPct));
+  hintRange(cargaPct);
+}
 
-  let cargaPct, kva;
-  if(mode==='kva'){ kva=val; cargaPct=val/g.kva*100; }
-  else { cargaPct=val; kva=g.kva*val/100; }
+/* modo carga actual */
+function runActual(){
+  const g=GENS[current];
+  if(g.backup){ renderMulti(g); return; }
+  const cargaPct=g.actualKW/g.kw*100;
+  showSingle(computeAt(g,cargaPct));
+  const hint=document.getElementById('calcHint');
+  hint.innerHTML='Simulación con la carga actual aproximada de '+g.nombre+' ('+g.actualKW+' kW · '+cargaPct.toFixed(1)+'%).'+
+    (cargaPct<50?' <span class="warn-txt">Por debajo del 50% de prueba → extrapolación.</span>':'');
+}
+function renderMulti(g){
+  document.getElementById('result').style.display='none';
+  const others=GENS.filter(x=>!x.backup);
+  let rows='', pts=[];
+  others.forEach(o=>{
+    const cargaPct=o.actualKW/g.kw*100;
+    const r=computeAt(g,cargaPct);
+    pts.push({x:cargaPct,y:r.lh,label:o.nombre});
+    rows+='<tr><td>'+o.nombre+'</td><td>'+o.actualKW+'</td><td>'+cargaPct.toFixed(1)+'%</td><td>'+r.lh.toFixed(1)+'</td><td>'+r.esp.toFixed(3)+'</td></tr>';
+  });
+  const mt=document.getElementById('resultMulti');
+  mt.style.display='block';
+  mt.innerHTML='<p class="multi-cap">El C32 es respaldo de cualquier grupo. Consumo estimado del C32 si asumiera la carga actual de cada uno:</p>'+
+    '<table class="multi"><thead><tr><th>Respalda a</th><th>Carga (kW)</th><th>Carga C32</th><th>Consumo (L/h)</th><th>L/kWh</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  calcPoints=pts; drawChart();
+  document.getElementById('calcHint').innerHTML='Cada punto del gráfico es el consumo del C32 al tomar la carga actual de cada grupo (todas por debajo del 50% de prueba → extrapolación).';
+}
 
-  const lh=consumo(g.coef,cargaPct);
-  const kw=g.kw*cargaPct/100;
-  const esp=kw>0? lh/kw : 0;
-
-  document.getElementById('result').style.display='grid';
-  document.getElementById('r-lh').textContent=lh.toFixed(1);
-  document.getElementById('r-load').textContent=cargaPct.toFixed(1);
-  document.getElementById('r-kva').textContent=kva.toFixed(0);
-  document.getElementById('r-kw').textContent=kw.toFixed(0);
-  document.getElementById('r-esp').textContent=esp.toFixed(3);
-
-  calcPoint={x:cargaPct,y:lh};
-  drawChart();
-
-  if(cargaPct<50||cargaPct>100){
-    hint.innerHTML='<span class="warn-txt">Atención: '+cargaPct.toFixed(1)+'% está fuera del rango de prueba (50–100%). El valor es una extrapolación.</span>';
-  } else {
-    hint.innerHTML='Resultado marcado en el gráfico. Valor interpolado dentro del rango de prueba.';
+/* aplica el modo activo a la UI */
+function applyMode(){
+  document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x.dataset.mode===mode));
+  const g=current!==null?GENS[current]:null;
+  const inputRow=document.getElementById('inputRow');
+  if(mode==='actual'){
+    inputRow.style.display='none';
+    if(g) runActual();
+  }else{
+    inputRow.style.display='';
+    document.getElementById('result').style.display='none';
+    document.getElementById('resultMulti').style.display='none';
+    calcPoints=[]; if(g) drawChart();
+    const inp=document.getElementById('loadInput'); inp.value='';
+    if(mode==='pct'){
+      document.getElementById('inpLabel').textContent='Ingresa la carga a simular (%)';
+      inp.placeholder='Ej: 63';
+    }else{
+      document.getElementById('inpLabel').textContent='Ingresa la potencia a simular (kW)'+(g?' — nominal: '+g.kw+' kW':'');
+      inp.placeholder=g?('Ej: '+Math.round(g.kw*0.63)):'Ej: 500';
+    }
+    document.getElementById('calcHint').textContent='El resultado se marca en el gráfico. La interpolación es fiable entre 50% y 100%; fuera de ese rango es una extrapolación.';
   }
 }
+document.getElementById('modeSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  mode=b.dataset.mode; applyMode();
+});
 document.getElementById('calcBtn').onclick=calcular;
 document.getElementById('loadInput').addEventListener('keydown',e=>{ if(e.key==='Enter')calcular(); });
 
@@ -378,11 +461,11 @@ document.getElementById('xlsxBtn').onclick=async function(){
   const cVal=valCell('B6',INPUT); cVal.value=63; cVal.font={bold:true};
   s.getCell('C4').value='◄ elige de la lista'; s.getCell('C4').font={italic:true,size:9,color:{argb:'FF94A3B8'}};
   s.mergeCells('C4:D4');
-  s.getCell('C5').value='◄ % de carga ó kVA'; s.getCell('C5').font={italic:true,size:9,color:{argb:'FF94A3B8'}};
+  s.getCell('C5').value='◄ % de carga ó kW'; s.getCell('C5').font={italic:true,size:9,color:{argb:'FF94A3B8'}};
   s.mergeCells('C5:D5');
   // desplegables (validación de lista)
   cGrupo.dataValidation={type:'list',allowBlank:false,formulae:['"'+GENS.map(g=>g.nombre).join(',')+'"']};
-  cModo.dataValidation={type:'list',allowBlank:false,formulae:['"%,kVA"']};
+  cModo.dataValidation={type:'list',allowBlank:false,formulae:['"%,kW"']};
 
   band(8,'RESULTADOS');
   const resRows=[
@@ -412,7 +495,7 @@ document.getElementById('xlsxBtn').onclick=async function(){
   F('B18',`VLOOKUP($B$4,${T},12,FALSE)`,round(dc.c,3));
   F('B19',`VLOOKUP($B$4,${T},5,FALSE)`,d.kva);
   F('B20',`VLOOKUP($B$4,${T},6,FALSE)`,d.kw);
-  F('B9' ,`IF(LOWER($B$5)="kva",$B$6/$B$19*100,$B$6)`,dCarga);
+  F('B9' ,`IF(LOWER($B$5)="kw",$B$6/$B$20*100,$B$6)`,dCarga);
   F('B10',`$B$16*$B$9^2+$B$17*$B$9+$B$18`,round(dLh,2));
   F('B11',`$B$19*$B$9/100`,round(dKva,1));
   F('B12',`$B$20*$B$9/100`,round(dKw,1));
@@ -463,9 +546,6 @@ document.getElementById('xlsxBtn').onclick=async function(){
   const a=document.createElement('a'); a.href=url; a.download='grupos_electrogenos_DCSM.xlsx';
   document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
 };
-
-/* selección inicial */
-selectGen(0);
 </script>
 </body>
 </html>
